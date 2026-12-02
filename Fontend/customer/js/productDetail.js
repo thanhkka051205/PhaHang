@@ -372,7 +372,7 @@ function renderInitialDetail() {
         <div class="pt-6 border-t border-slate-100 space-y-3">
           <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
             <i data-lucide="cpu" class="w-4 h-4 text-[#DC2626]"></i>
-            <span>Thông Số Kỹ Thuật Chi Tiết (Chuẩn BA)</span>
+            <span>Thông Số Kỹ Thuật Chi Tiết </span>
           </h3>
           <div class="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 text-xs">
             <div class="grid grid-cols-3 p-3 bg-slate-50 font-medium">
