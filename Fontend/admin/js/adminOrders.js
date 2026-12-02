@@ -49,11 +49,11 @@ function renderOrdersTable() {
       </div>
     </div>
 
-    <!-- Hộp hướng dẫn quy trình màu vàng (Wireframe Hình 13 SRS) -->
+    <!-- Hộp hướng dẫn quy trình màu vàng -->
     <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 sm:p-5 text-xs text-amber-900 space-y-1.5 shadow-xs">
       <div class="flex items-center gap-2 font-bold text-amber-950">
         <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-700"></i>
-        <span>Quy Trình Xử Lý Đơn Hàng Showroom Pha Hằng (FR-07.5 & Wireframe Hình 13):</span>
+        <span>Quy Trình Xử Lý Đơn Hàng Showroom Pha Hằng :</span>
       </div>
       <p class="leading-relaxed">
         Khi chuyển trạng thái đơn hàng sang <strong>Đang giao & lắp đặt (SHIPPING)</strong>, nhân viên showroom bắt buộc phải bấm nút <strong>"Gán Số Seri"</strong> để gán số seri máy xuất kho (Tivi, Điều hòa, Tủ lạnh). Hệ thống sẽ tự động tạo hồ sơ bảo hành điện tử chính hãng để khách hàng tra cứu online.
