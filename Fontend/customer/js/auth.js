@@ -296,7 +296,7 @@ export function initAuthPage() {
           showFieldError(passInput, 'Vui lòng đặt mật khẩu.');
           hasError = true;
         } else if (password.length < 8) {
-          showFieldError(passInput, 'Mật khẩu bắt buộc phải có tối thiểu 8 ký tự (FR-01.4).');
+          showFieldError(passInput, 'Mật khẩu bắt buộc phải có tối thiểu 8 ký tự ');
           hasError = true;
         }
 
