@@ -52,11 +52,11 @@ export function mountHeader(root = (typeof document !== 'undefined' ? document.g
               ` : `
                 <a href="/customer/pages/home.html" class="text-emerald-400 font-bold hover:text-white transition-colors flex items-center gap-1">
                   <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-emerald-400"></i>
-                  <span>Cổng quản trị</span>
+                  
                 </a>
               `}
               <a href="/admin/pages/login.html" class="hover:text-white text-slate-400 transition-colors">
-                Nhân viên
+                
               </a>
             </div>
           </div>
