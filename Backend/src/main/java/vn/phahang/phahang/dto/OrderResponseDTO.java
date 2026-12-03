@@ -12,6 +12,10 @@ public class OrderResponseDTO {
     private Integer orderId;
     private Integer userId;
     private String status;
+<<<<<<< HEAD
+=======
+    private String orderCode;
+>>>>>>> 41bf2f7 (Update Backend)
     private BigDecimal discountAmount;
     private BigDecimal totalAmount;
     private String receiverName;

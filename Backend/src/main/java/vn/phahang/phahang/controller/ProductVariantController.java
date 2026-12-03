@@ -5,9 +5,6 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.validation.Valid;
-import vn.phahang.phahang.domain.ProductVariant;
-import vn.phahang.phahang.dto.ProductVariantRequestDTO;
 import vn.phahang.phahang.dto.ProductVariantResponseDTO;
 import vn.phahang.phahang.repository.ProductRepository;
 import vn.phahang.phahang.service.ProductVariantService;
@@ -28,10 +25,10 @@ public class ProductVariantController {
     // GET /api/product-variants
     @GetMapping
     public ResponseEntity<List<ProductVariantResponseDTO>> getAllVariants() {
-        List<ProductVariantResponseDTO> result =
-            variantService.getAllVariants().stream()
-                .map(variantService::convertToDTO)
-                .toList();
+        List<ProductVariantResponseDTO> result = variantService.getAllVariants()
+            .stream()
+            .map(variantService::convertToDTO)
+            .toList();
         return ResponseEntity.ok(result);
     }
 
@@ -52,12 +49,13 @@ public class ProductVariantController {
         if (!productRepository.existsById(productId)) {
             return ResponseEntity.notFound().build();
         }
-        List<ProductVariantResponseDTO> result =
-            variantService.getVariantsByProductId(productId).stream()
-                .map(variantService::convertToDTO)
-                .toList();
+        List<ProductVariantResponseDTO> result = variantService.getVariantsByProductId(productId)
+            .stream()
+            .map(variantService::convertToDTO)
+            .toList();
         return ResponseEntity.ok(result);
     }
+<<<<<<< HEAD
 
     // API: Thêm phiên bản
     // POST /api/product-variants
@@ -101,3 +99,6 @@ public class ProductVariantController {
         return ResponseEntity.noContent().build();
     }
 }
+=======
+}
+>>>>>>> 41bf2f7 (Update Backend)

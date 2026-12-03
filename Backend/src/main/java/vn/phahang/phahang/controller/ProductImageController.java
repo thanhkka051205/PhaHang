@@ -2,14 +2,9 @@ package vn.phahang.phahang.controller;
 
 import java.util.List;
 
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.validation.Valid;
-import vn.phahang.phahang.domain.ProductImage;
-import vn.phahang.phahang.dto.ProductImageRequestDTO;
 import vn.phahang.phahang.dto.ProductImageResponseDTO;
 import vn.phahang.phahang.service.ProductImageService;
 
@@ -26,9 +21,9 @@ public class ProductImageController {
     @GetMapping
     public ResponseEntity<List<ProductImageResponseDTO>> getAllImages() {
         List<ProductImageResponseDTO> images = imageService.getAllImages()
-                .stream()
-                .map(imageService::convertToDTO)
-                .toList();
+            .stream()
+            .map(imageService::convertToDTO)
+            .toList();
         return ResponseEntity.ok(images);
     }
 
@@ -37,9 +32,9 @@ public class ProductImageController {
     @GetMapping("/id/{id}")
     public ResponseEntity<ProductImageResponseDTO> getImageById(@PathVariable Integer id) {
         return imageService.getImageById(id)
-                .map(imageService::convertToDTO)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+            .map(imageService::convertToDTO)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
     }
 
     // API: Lấy danh sách ảnh theo sản phẩm
@@ -47,12 +42,13 @@ public class ProductImageController {
     @GetMapping("/product/{productId}")
     public ResponseEntity<List<ProductImageResponseDTO>> getImagesByProductId(@PathVariable Integer productId) {
         List<ProductImageResponseDTO> images = imageService
-                .getImagesByProductId(productId)
-                .stream()
-                .map(imageService::convertToDTO)
-                .toList();
+            .getImagesByProductId(productId)
+            .stream()
+            .map(imageService::convertToDTO)
+            .toList();
         return ResponseEntity.ok(images);
     }
+<<<<<<< HEAD
 
     // API: Upload một ảnh
     // POST /api/product-images/upload
@@ -108,4 +104,6 @@ public class ProductImageController {
         imageService.deleteImage(id);
         return ResponseEntity.noContent().build();
     }
+=======
+>>>>>>> 41bf2f7 (Update Backend)
 }

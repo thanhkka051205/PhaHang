@@ -1,5 +1,11 @@
 package vn.phahang.phahang.service;
 
+<<<<<<< HEAD
+=======
+import java.util.List;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+>>>>>>> 41bf2f7 (Update Backend)
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
@@ -8,8 +14,11 @@ import vn.phahang.phahang.domain.User;
 import vn.phahang.phahang.dto.Meta;
 import vn.phahang.phahang.dto.UserResponseDTO;
 import vn.phahang.phahang.repository.UserRepository;
+<<<<<<< HEAD
 import vn.phahang.phahang.util.error.IdInvalidException;
 import vn.phahang.phahang.dto.ResultPaginationalDTO;
+=======
+>>>>>>> 41bf2f7 (Update Backend)
 
 @Service
 public class UserService {
@@ -66,6 +75,7 @@ public class UserService {
             throw new IdInvalidException("User ID " + userId + " không tồn tại trong hệ thống.");
         }
 
+<<<<<<< HEAD
         // Kiểm tra Email mới có trùng không
         if (reqUser.getEmail() != null && !reqUser.getEmail().equals(currentUser.getEmail())) {
             if (userRepository.existsByEmail(reqUser.getEmail())) {
@@ -73,6 +83,13 @@ public class UserService {
             }
             currentUser.setEmail(reqUser.getEmail());
         }
+=======
+        currentUser.setPhone(reqUser.getPhone());
+        currentUser.setFullName(reqUser.getFullName());
+        currentUser.setStatus(reqUser.getStatus());
+        currentUser.setEmail(reqUser.getEmail());
+        currentUser.setRole(reqUser.getRole().trim().toUpperCase());
+>>>>>>> 41bf2f7 (Update Backend)
 
         // Kiểm tra Số điện thoại mới có trùng không
         if (reqUser.getPhone() != null && !reqUser.getPhone().equals(currentUser.getPhone())) {
@@ -105,6 +122,17 @@ public class UserService {
 
     public User handleGetUserByUsername(String username) {
     return this.userRepository.findByEmail(username).orElse(null);
+    }
+
+    //API phân quyền dành cho admin
+    @Transactional 
+    public UserResponseDTO handleUpdateRoleForAdmin(Integer userId, UserResponseDTO userDTO) {
+        User user = this.userRepository.findById(userId)
+            .orElseThrow(()-> new RuntimeException("Không tìm thấy tài khoàn người dùng!"));
+
+        user.setRole(userDTO.getRole());
+        User savedUser = userRepository.save(user);
+        return convertToDTO(savedUser);
     }
 
     public UserResponseDTO convertToDTO(User user) {

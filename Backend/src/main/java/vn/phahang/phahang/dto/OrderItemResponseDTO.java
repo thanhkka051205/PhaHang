@@ -11,6 +11,11 @@ public class OrderItemResponseDTO {
     private Integer variantId;
     private Integer productId;
     private String productName;
+<<<<<<< HEAD
+=======
+    private Boolean trackSerial;
+    private String image;
+>>>>>>> 41bf2f7 (Update Backend)
     private String spec;
     private String color;
     private Integer quantity;

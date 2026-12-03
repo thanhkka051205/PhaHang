@@ -7,10 +7,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import vn.phahang.phahang.domain.CartItem;
-import vn.phahang.phahang.domain.ProductImage;
 import vn.phahang.phahang.domain.ProductVariant;
 import vn.phahang.phahang.domain.User;
 import vn.phahang.phahang.dto.CartItemRequestDTO;
@@ -26,12 +24,12 @@ import vn.phahang.phahang.repository.UserRepository;
 public class CartItemService {
     private final CartItemRepository cartItemRepository;
     private final ProductVariantRepository variantRepository;
-    private final ProductImageRepository imageRepository;
+    private final ProductImageRepository productImageRepository;
     private final UserRepository userRepository;
-    public CartItemService(CartItemRepository cartItemRepository, ProductVariantRepository variantRepository, ProductImageRepository imageRepository,UserRepository userRepository) {
+    public CartItemService(CartItemRepository cartItemRepository, ProductVariantRepository variantRepository, ProductImageRepository productImageRepository, UserRepository userRepository) {
         this.cartItemRepository = cartItemRepository;
         this.variantRepository = variantRepository;
-        this.imageRepository = imageRepository;
+        this.productImageRepository = productImageRepository;
         this.userRepository = userRepository;
     }
 
@@ -156,6 +154,11 @@ public class CartItemService {
         dto.setVariantId(variant.getVariantId());
         dto.setProductId(variant.getProduct().getProductId());
         dto.setProductName(variant.getProduct().getName());
+        dto.setImage(productImageRepository.findByProduct_ProductIdOrderBySortOrderAsc(variant.getProduct().getProductId())
+            .stream()
+            .findFirst()
+            .map(image -> image.getImagePath())
+            .orElse(null));
         dto.setSpec(variant.getSpec());
         dto.setColor(variant.getColor());
         dto.setVariantSpec(variant.getSpec());
@@ -167,38 +170,21 @@ public class CartItemService {
         dto.setSubtotal(variant.getPrice().multiply( BigDecimal.valueOf(item.getQuantity())));
         dto.setStockQty(variant.getStockQty());
         dto.setIsVisible(variant.getProduct().getIsVisible());
-        // Lấy ảnh đầu tiên của sản phẩm
-        List<ProductImage> images =
-                imageRepository.findByProduct_ProductIdOrderBySortOrderAsc(
-                        variant.getProduct().getProductId());
-        if (!images.isEmpty()) {
-            String imagePath = toPublicImageUrl(images.get(0).getImagePath());
-            dto.setImage(imagePath);
-            dto.setThumbnail(imagePath);
-        }
         return dto;
     }
-
-    private String toPublicImageUrl(String imagePath) {
-        if (imagePath == null || imagePath.isBlank()) {
-            return imagePath;
-        }
-        if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
-            return imagePath;
-        }
-        try {
-            String path = imagePath.startsWith("/") ? imagePath : "/" + imagePath;
-            return ServletUriComponentsBuilder.fromCurrentContextPath()
-                    .path(path)
-                    .toUriString();
-        } catch (IllegalStateException e) {
-            return imagePath;
-        }
-    }
-
     // Tìm người dùng thông qua email trong JWT
     private User getUserByEmail(String email) {
+<<<<<<< HEAD
     return userRepository.findByEmail(email)
     .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
 }
+=======
+        User user = userRepository.findByEmail(email);
+
+        if (user == null) {
+            throw new RuntimeException("Không tìm thấy người dùng");
+        }
+    return user;
+    }
+>>>>>>> 41bf2f7 (Update Backend)
 }

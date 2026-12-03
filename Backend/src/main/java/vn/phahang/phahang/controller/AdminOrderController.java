@@ -32,12 +32,20 @@ public class AdminOrderController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate,
+<<<<<<< HEAD
             @RequestParam(required = false) Integer orderId,
+=======
+            @RequestParam(required = false) String orderCode,
+>>>>>>> 41bf2f7 (Update Backend)
             @RequestParam(required = false) String receiverPhone,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return ResponseEntity.ok(orderService.getAllOrdersForAdmin(
+<<<<<<< HEAD
                 status, fromDate, toDate, orderId, receiverPhone, pageable));
+=======
+                status, fromDate, toDate, orderCode, receiverPhone, pageable));
+>>>>>>> 41bf2f7 (Update Backend)
     }
 
     // API cập nhật trạng thái đơn hàng

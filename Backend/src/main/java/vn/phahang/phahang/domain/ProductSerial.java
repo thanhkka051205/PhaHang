@@ -23,7 +23,11 @@ public class ProductSerial {
     @JoinColumn(name = "order_item_id", unique = true)
     private OrderItem orderItem;
 
+<<<<<<< HEAD
     @Column(name = "serial_no", nullable = false, unique = true, length = 100)
+=======
+    @Column(name = "serial_no", nullable = false, unique = true, length = 20)
+>>>>>>> 41bf2f7 (Update Backend)
     private String serialNo;
 
     @Column(name = "status", length = 30)

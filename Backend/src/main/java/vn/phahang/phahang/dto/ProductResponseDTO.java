@@ -20,8 +20,6 @@ public class ProductResponseDTO {
     private Boolean trackSerial;
     private Boolean isVisible;
     private String image;
-    private String imageUrl;
-    private String thumbnail;
     private List<String> images;
     private BigDecimal price;
     private BigDecimal originalPrice;

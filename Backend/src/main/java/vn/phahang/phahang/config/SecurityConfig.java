@@ -59,6 +59,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> auth
+<<<<<<< HEAD
                 //Đường dẫn công khai
                 .requestMatchers("/", "/api/users", "/api/auth/login", "/api/auth/register", "/api/products/**").permitAll()
 
@@ -67,6 +68,31 @@ public class SecurityConfig {
                 //Đường dẫn riêng tư
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/order/**").permitAll()
+=======
+                .requestMatchers(
+                        "/",
+                        "/error",
+                        "/api/auth/login",
+                        "/api/auth/register",
+                        "/api/auth/refresh",
+                        "/api/categories/**",
+                        "/api/products/**",
+                        "/api/product-variants/**",
+                        "/api/coupons/**",
+                        "/api/warranties/lookup",
+                        "/uploads/**"
+                ).permitAll()
+
+                .requestMatchers("/api/admin/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN")
+                .requestMatchers(
+                        "/api/orders/**", 
+                        "/api/order/**", 
+                        "/api/order-items/**", 
+                        "/api/users/**",
+                        "/api/payments/**", 
+                        "/api/warranties/**"
+                ).authenticated()
+>>>>>>> 41bf2f7 (Update Backend)
 
                 //Bắt buộc login
                 .anyRequest().authenticated()

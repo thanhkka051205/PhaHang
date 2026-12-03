@@ -25,9 +25,14 @@ public class CorsConfig {
             "http://localhost:5501",
             "http://localhost:5173",
             "http://127.0.0.1:5502",
-            "http://localhost:5502",
+            "http://localhost:63889",
             "https://zz-ten-jet.vercel.app",
+<<<<<<< HEAD
             "https://phahang.vercel.app"
+=======
+            "https://phahang.vercel.app",
+            "https://phahang99.vercel.app",""
+>>>>>>> 41bf2f7 (Update Backend)
         ));
 
         // Các phương thức HTTP được phép

@@ -13,12 +13,11 @@ public class CartItemResponseDTO {
     private Integer variantId;
     private Integer productId;
     private String productName;
+    private String image;
     private String spec;
     private String color;
     private String variantSpec;
     private String variantColor;
-    private String image;
-    private String thumbnail;
     private BigDecimal price;
     private BigDecimal listPrice;
     private Integer quantity;

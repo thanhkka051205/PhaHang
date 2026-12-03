@@ -10,4 +10,5 @@ public class ProductImageResponseDTO {
     private Integer productId;
     private String imagePath;
     private Integer sortOrder;
+    
 }

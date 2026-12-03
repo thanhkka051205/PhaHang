@@ -27,7 +27,4 @@ public class OrderItem {
 
     @Column(name = "unit_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice;
-
-    @Column(name = "serial_no", length = 100)
-    private String serialNo;
 }

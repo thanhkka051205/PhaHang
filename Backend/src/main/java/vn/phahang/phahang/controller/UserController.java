@@ -35,6 +35,7 @@ public class UserController {
         this.passwordEncoder = passwordEncoder;
     }
 
+<<<<<<< HEAD
     // 1. Tạo user mới
     @PostMapping("/users/register")
     //@PreAuthorize("hasRole('ADMIN')")
@@ -64,6 +65,23 @@ public class UserController {
         res.setMessage("Create user thành công!");
 
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
+=======
+    // Tạo mới người dùng / nhân viên (dành cho Admin)
+    // API: POST /api/users
+    @PostMapping("/users")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserResponseDTO> createUser(@RequestBody User user) {
+        if (user.getRole() == null || user.getRole().trim().isEmpty()) {
+            user.setRole("STAFF");
+        } else {
+            user.setRole(user.getRole().trim().toUpperCase());
+        }
+        if (user.getStatus() == null) {
+            user.setStatus(true);
+        }
+        UserResponseDTO created = this.userService.handleCreateUser(user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+>>>>>>> 41bf2f7 (Update Backend)
     }
 
     // 2. Xóa user (Chỉ ADMIN)
@@ -180,5 +198,14 @@ public class UserController {
         res.setMessage("Cập nhật quyền thành công!");
 
         return ResponseEntity.ok(res);
+    }
+
+    //API phân quyền dành cho admin
+    //PUT /api/users/userid/role
+    @PatchMapping ("users/{userId}/role")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    public ResponseEntity<UserResponseDTO> handleUpdateRoleForAdmin(@PathVariable("userId") Integer userId, @Valid @RequestBody UserResponseDTO userDTO){
+        UserResponseDTO updated = this.userService.handleUpdateRoleForAdmin(userId, userDTO);
+        return ResponseEntity.ok(updated);
     }
 }

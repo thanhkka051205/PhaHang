@@ -6,10 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.validation.Valid;
-import vn.phahang.phahang.domain.Product;
 import vn.phahang.phahang.dto.ProductDetailResponseDTO;
-import vn.phahang.phahang.dto.ProductRequestDTO;
 import vn.phahang.phahang.dto.ProductResponseDTO;
 import vn.phahang.phahang.service.ProductService;
 
@@ -51,9 +48,9 @@ public class ProductController {
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponseDTO> getProductById(@PathVariable Integer id) {
         return productService.getProductById(id)
-                .map(productService::convertToDTO)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+            .map(productService::convertToDTO)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
     }
 
     // API: Lấy chi tiết sản phẩm
@@ -61,6 +58,7 @@ public class ProductController {
     @GetMapping("/{id}/detail")
     public ResponseEntity<ProductDetailResponseDTO> getProductDetail(@PathVariable Integer id) {
         return productService.getProductById(id)
+<<<<<<< HEAD
                 .map(productService::convertToDetailDTO)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -96,6 +94,11 @@ public class ProductController {
         }
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
+=======
+            .map(productService::convertToDetailDTO)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+>>>>>>> 41bf2f7 (Update Backend)
     }
 
     // API: Tìm kiếm sản phẩm
@@ -133,7 +136,7 @@ public class ProductController {
                 minPrice, maxPrice, page, size, sort);
         return ResponseEntity.ok(result);
     }
-
+    
     // Xử lý lỗi nghiệp vụ
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<String> handleRuntimeException(RuntimeException e) {

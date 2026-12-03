@@ -24,6 +24,7 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     Optional<Order> findByOrderIdAndUser_UserId(Integer orderId, Integer userId);
 
     // Tra cứu đơn hàng bằng mã đơn và số điện thoại người nhận
+<<<<<<< HEAD
     Optional<Order> findByOrderIdAndReceiverPhone(Integer orderId, String receiverPhone);
 
     // Lấy danh sách đơn hàng dành cho Admin có lọc và phân trang
@@ -49,4 +50,32 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
         Optional<Order> findByIdForUpdate(@Param("orderId") Integer orderId);
 
 
+=======
+    Optional<Order> findByOrderCodeAndReceiverPhone(String orderCode, String receiverPhone);
+
+    boolean existsByOrderCode(String orderCode);
+
+    // Tìm và khóa đơn hàng khi Admin cập nhật trạng thái
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.orderId = :orderId")
+    Optional<Order> findByIdForUpdate(@Param("orderId") Integer orderId);
+
+    // Lấy danh sách đơn hàng dành cho Admin có lọc và phân trang
+        @Query("""
+                SELECT o FROM Order o
+                WHERE (:status IS NULL OR LOWER(o.status) = LOWER(:status))
+                AND (:fromDate IS NULL OR o.createdAt >= :fromDate)
+                AND (:toDate IS NULL OR o.createdAt <= :toDate)
+                AND (:orderCode IS NULL OR LOWER(o.orderCode) = LOWER(:orderCode))
+                AND (:receiverPhone IS NULL OR o.receiverPhone LIKE CONCAT('%', :receiverPhone, '%'))
+                ORDER BY o.createdAt DESC
+                """)
+        Page<Order> searchAdminOrders(
+                @Param("status") String status,
+                @Param("fromDate") LocalDateTime fromDate,
+                @Param("toDate") LocalDateTime toDate,
+                @Param("orderCode") String orderCode,
+                @Param("receiverPhone") String receiverPhone,
+                Pageable pageable);
+>>>>>>> 41bf2f7 (Update Backend)
 }

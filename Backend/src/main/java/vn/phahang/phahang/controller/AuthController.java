@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import vn.phahang.phahang.domain.User;
 
 import jakarta.validation.Valid;
 import vn.phahang.phahang.domain.RestResponse;
@@ -38,6 +40,7 @@ public class AuthController {
         this.passwordEncoder = passwordEncoder;
     }
 
+    //Login API
     @PostMapping("/login")
     public ResponseEntity<ResLoginDTO> login(@Valid @RequestBody LoginDTO loginDTO) {
         UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
@@ -69,6 +72,7 @@ public class AuthController {
         return ResponseEntity.ok().body(resLoginDTO);
     }
 
+<<<<<<< HEAD
     @PostMapping("/register")
     public ResponseEntity<RestResponse<UserResponseDTO>> register(@Valid @RequestBody RegisterDTO registerDTO) {
         User newUser = new User();
@@ -86,5 +90,12 @@ public class AuthController {
         res.setMessage("Đăng ký thành công");
 
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
+=======
+    // API Tạo user mới
+    @PostMapping("/register")
+    public ResponseEntity<UserResponseDTO> handleCreateUser(@Valid @RequestBody User postUser) {
+        UserResponseDTO newUser = this.userService.handleCreateUser(postUser);
+        return ResponseEntity.status(HttpStatus.CREATED).body(newUser);
+>>>>>>> 41bf2f7 (Update Backend)
     }
 }

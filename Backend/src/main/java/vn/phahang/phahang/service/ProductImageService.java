@@ -5,7 +5,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,6 +15,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 
 import vn.phahang.phahang.domain.Product;
 import vn.phahang.phahang.domain.ProductImage;
@@ -25,14 +31,82 @@ import vn.phahang.phahang.repository.ProductRepository;
 public class ProductImageService {
     private final ProductImageRepository imageRepository;
     private final ProductRepository productRepository;
+
     // Lấy đường dẫn thư mục lưu ảnh từ application.properties
     @Value("${app.upload.dir}")
     private String uploadDir;
+
+    @Value("${cloudinary.cloud-name:}")
+    private String cloudName;
+
+    @Value("${cloudinary.api-key:}")
+    private String apiKey;
+
+    @Value("${cloudinary.api-secret:}")
+    private String apiSecret;
+
     private static final long MAX_FILE_SIZE = 2 * 1024 * 1024;
     private static final int MAX_IMAGES = 5;
+
     public ProductImageService(ProductImageRepository imageRepository, ProductRepository productRepository) {
         this.imageRepository = imageRepository;
         this.productRepository = productRepository;
+    }
+
+    // Kiểm tra xem đã cấu hình đầy đủ thông tin Cloudinary chưa
+    private boolean isCloudinaryConfigured() {
+        return cloudName != null && !cloudName.isBlank()
+                && apiKey != null && !apiKey.isBlank()
+                && apiSecret != null && !apiSecret.isBlank();
+    }
+
+    // Khởi tạo đối tượng Cloudinary
+    private Cloudinary getCloudinaryClient() {
+        Map<String, String> config = new HashMap<>();
+        config.put("cloud_name", cloudName);
+        config.put("api_key", apiKey);
+        config.put("api_secret", apiSecret);
+        return new Cloudinary(config);
+    }
+
+    // Hàm lưu ảnh nâng cấp: Ưu tiên Cloudinary để không mất ảnh trên Render, fallback về local uploads
+    private String saveImageFile(MultipartFile file, Integer productId) {
+        // 1. Nếu đã cấu hình Cloudinary -> Upload lên Cloudinary (Lưu vĩnh viễn)
+        if (isCloudinaryConfigured()) {
+            try {
+                Cloudinary cloudinary = getCloudinaryClient();
+                Map<?, ?> uploadResult = cloudinary.uploader().upload(
+                        file.getBytes(),
+                        ObjectUtils.asMap("folder", "phahang/product-" + productId)
+                );
+                // Trả về URL https://res.cloudinary.com/... lưu thẳng vào DB
+                return uploadResult.get("secure_url").toString();
+            } catch (IOException e) {
+                throw new RuntimeException("Không thể upload ảnh lên Cloudinary", e);
+            }
+        }
+
+        // 2. Nếu chưa cấu hình Cloudinary -> Chạy logic lưu thư mục local như cũ
+        try {
+            Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Path productPath = uploadPath.resolve("product-" + productId).normalize();
+            if (!productPath.startsWith(uploadPath)) {
+                throw new RuntimeException("Đường dẫn lưu ảnh không hợp lệ");
+            }
+            Files.createDirectories(productPath);
+            String extension = file.getContentType() != null && file.getContentType().equalsIgnoreCase("image/png")
+                    ? ".png"
+                    : ".jpg";
+            String fileName = UUID.randomUUID().toString() + extension;
+            Path filePath = productPath.resolve(fileName).normalize();
+            if (!filePath.startsWith(productPath)) {
+                throw new RuntimeException("Đường dẫn file không hợp lệ");
+            }
+            Files.copy(file.getInputStream(), filePath);
+            return "/uploads/product-" + productId + "/" + fileName;
+        } catch (IOException e) {
+            throw new RuntimeException("Không thể lưu ảnh lên máy chủ", e);
+        }
     }
 
     // Lấy tất cả ảnh trong bảng Product_Images
@@ -50,6 +124,35 @@ public class ProductImageService {
         return imageRepository.findByProduct_ProductIdOrderBySortOrderAsc(productId);
     }
 
+    // Lấy danh sách URL ảnh theo sản phẩm
+    public List<String> getImageUrlsByProductId(Integer productId) {
+        return getImagesByProductId(productId).stream()
+                .limit(MAX_IMAGES)
+                .map(image -> toPublicImageUrl(image.getImagePath()))
+                .toList();
+    }
+
+    // Chuyển đường dẫn ảnh thành URL công khai
+    public String toPublicImageUrl(String imagePath) {
+        if (imagePath == null || imagePath.isBlank()) {
+            return imagePath;
+        }
+        if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+            return imagePath;
+        }
+        try {
+            String path = imagePath.startsWith("/")
+                    ? imagePath
+                    : "/" + imagePath;
+            return ServletUriComponentsBuilder
+                    .fromCurrentContextPath()
+                    .path(path)
+                    .toUriString();
+        } catch (IllegalStateException e) {
+            return imagePath;
+        }
+    }
+
     // Kiểm tra số lượng ảnh hiện có của sản phẩm
     private void checkImageLimit(Integer productId) {
         int imageCount = getImagesByProductId(productId).size();
@@ -60,15 +163,12 @@ public class ProductImageService {
 
     // Kiểm tra định dạng và dung lượng file ảnh
     private void validateImage(MultipartFile file) {
-        // Kiểm tra file có tồn tại và không bị rỗng
         if (file == null || file.isEmpty()) {
             throw new RuntimeException("Vui lòng chọn ảnh cần tải lên");
         }
-        // Kiểm tra dung lượng file không vượt quá 2 MB
         if (file.getSize() > MAX_FILE_SIZE) {
             throw new RuntimeException("Dung lượng ảnh không được vượt quá 2 MB");
         }
-        // Chỉ chấp nhận định dạng JPEG và PNG
         String contentType = file.getContentType();
         if (contentType == null ||
                 !(contentType.equalsIgnoreCase("image/jpeg")
@@ -77,75 +177,30 @@ public class ProductImageService {
         }
     }
 
-    // Lưu ảnh vào thư mục riêng của từng sản phẩm
-    private String saveImageFile(MultipartFile file, Integer productId) {
-        try {
-            // Lấy thư mục gốc lưu ảnh và chuẩn hóa đường dẫn
-            Path uploadPath = Paths.get(uploadDir)
-                    .toAbsolutePath()
-                    .normalize();
-            // Tạo thư mục riêng theo ID sản phẩm
-            Path productPath = uploadPath.resolve("product-" + productId)
-                    .normalize();
-            // Kiểm tra thư mục sản phẩm nằm trong thư mục upload
-            if (!productPath.startsWith(uploadPath)) {
-                throw new RuntimeException("Đường dẫn lưu ảnh không hợp lệ");
-            }
-            // Tự động tạo thư mục nếu chưa tồn tại
-            Files.createDirectories(productPath);
-            // Xác định phần mở rộng của ảnh
-            String extension = file.getContentType().equalsIgnoreCase("image/png")
-                    ? ".png"
-                    : ".jpg";
-            // Tạo tên file ngẫu nhiên để tránh trùng tên
-            String fileName = UUID.randomUUID().toString() + extension;
-            // Tạo đường dẫn đầy đủ của file ảnh
-            Path filePath = productPath.resolve(fileName).normalize();
-            // Kiểm tra file nằm trong thư mục sản phẩm
-            if (!filePath.startsWith(productPath)) {
-                throw new RuntimeException("Đường dẫn file không hợp lệ");
-            }
-            // Lưu file ảnh vào máy chủ
-            Files.copy(file.getInputStream(), filePath);
-            // Trả về đường dẫn để lưu vào database
-            return "/uploads/" + "product-" + productId + "/" + fileName;
-        } catch (IOException e) {
-            throw new RuntimeException("Không thể lưu ảnh lên máy chủ", e);
-        }
-    }
-
-    // Upload ảnh sản phẩm từ máy tính lên máy chủ
+    // Upload ảnh sản phẩm từ máy tính lên máy chủ / Cloudinary
     @Transactional
     public ProductImage uploadImage(Integer productId, MultipartFile file, Integer sortOrder) {
-        // Kiểm tra sản phẩm có tồn tại hay không
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm"));
-        // Kiểm tra giới hạn 5 ảnh
         checkImageLimit(productId);
-        // Kiểm tra định dạng và dung lượng ảnh
         validateImage(file);
-        // Lấy thứ tự ảnh tiếp theo
+
         int nextSortOrder = getImagesByProductId(productId).stream()
                 .map(ProductImage::getSortOrder)
                 .filter(order -> order != null)
                 .max(Integer::compareTo)
                 .orElse(-1) + 1;
-        // Nếu người dùng không truyền sortOrder thì tự tăng
-        int finalSortOrder = sortOrder != null
-                ? sortOrder
-                : nextSortOrder;
-        // Lưu file vào thư mục riêng của sản phẩm
+
+        int finalSortOrder = sortOrder != null ? sortOrder : nextSortOrder;
         String imagePath = saveImageFile(file, productId);
+
         try {
-            // Tạo đối tượng ProductImage
             ProductImage image = new ProductImage();
             image.setProduct(product);
             image.setImagePath(imagePath);
             image.setSortOrder(finalSortOrder);
-            // Lưu thông tin ảnh vào database
             return imageRepository.save(image);
         } catch (RuntimeException e) {
-            // Nếu lưu database thất bại thì xóa file vừa upload
             deleteImageFile(imagePath);
             throw e;
         }
@@ -160,44 +215,40 @@ public class ProductImageService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm"));
         List<ProductImage> existingImages = getImagesByProductId(productId);
-        // Kiểm tra tổng số ảnh sau khi upload không vượt quá 5
+
         if (existingImages.size() + files.size() > MAX_IMAGES) {
             throw new RuntimeException(
                     "Sản phẩm hiện có " + existingImages.size()
-                    + " ảnh. Chỉ được upload thêm tối đa "
-                    + (MAX_IMAGES - existingImages.size()) + " ảnh");
+                            + " ảnh. Chỉ được upload thêm tối đa "
+                            + (MAX_IMAGES - existingImages.size()) + " ảnh");
         }
-        // Kiểm tra tất cả ảnh trước khi lưu bất kỳ file nào
+
         for (MultipartFile file : files) {
             validateImage(file);
         }
-        // Xác định thứ tự bắt đầu của ảnh mới
+
         int nextSortOrder = existingImages.stream()
                 .map(ProductImage::getSortOrder)
                 .filter(order -> order != null)
                 .max(Integer::compareTo)
                 .orElse(-1) + 1;
-        // Danh sách đường dẫn file đã lưu để xử lý nếu có lỗi
+
         List<String> savedImagePaths = new ArrayList<>();
         try {
-            // Danh sách đối tượng ảnh để lưu vào database
             List<ProductImage> images = new ArrayList<>();
             for (int i = 0; i < files.size(); i++) {
                 MultipartFile file = files.get(i);
-                // Lưu file ảnh vào thư mục sản phẩm
                 String imagePath = saveImageFile(file, productId);
                 savedImagePaths.add(imagePath);
-                // Tạo thông tin ảnh
+
                 ProductImage image = new ProductImage();
                 image.setProduct(product);
                 image.setImagePath(imagePath);
                 image.setSortOrder(nextSortOrder + i);
                 images.add(image);
             }
-            // Lưu danh sách ảnh vào database
             return imageRepository.saveAll(images);
         } catch (RuntimeException e) {
-            // Nếu xảy ra lỗi, xóa các file đã lưu trong request này
             for (String imagePath : savedImagePaths) {
                 try {
                     deleteImageFile(imagePath);
@@ -211,12 +262,10 @@ public class ProductImageService {
 
     // Thêm ảnh bằng đường dẫn có sẵn
     public ProductImage createImage(ProductImageRequestDTO request) {
-        // Kiểm tra sản phẩm có tồn tại hay không
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm"));
-        // Kiểm tra giới hạn 5 ảnh
         checkImageLimit(request.getProductId());
-        // Tạo đối tượng ảnh
+
         ProductImage image = new ProductImage();
         image.setProduct(product);
         image.setImagePath(request.getImagePath());
@@ -227,36 +276,60 @@ public class ProductImageService {
     // Cập nhật thông tin ảnh
     public Optional<ProductImage> updateImage(Integer id, ProductImageRequestDTO request) {
         return imageRepository.findById(id).map(image -> {
-            // Kiểm tra sản phẩm mới có tồn tại hay không
             Product product = productRepository.findById(request.getProductId())
                     .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm"));
-            // Nếu chuyển ảnh sang sản phẩm khác thì kiểm tra giới hạn ảnh
             if (!image.getProduct().getProductId().equals(product.getProductId())) {
                 checkImageLimit(product.getProductId());
             }
-            // Cập nhật thông tin ảnh
             image.setProduct(product);
             image.setImagePath(request.getImagePath());
             image.setSortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0);
             return imageRepository.save(image);
         });
     }
-    // Xóa file ảnh trên máy chủ
+
+    // Trích xuất public_id từ URL Cloudinary (ví dụ: phahang/product-1/abcxyz)
+    private String extractCloudinaryPublicId(String imageUrl) {
+        int uploadIndex = imageUrl.indexOf("/upload/");
+        if (uploadIndex == -1) {
+            return null;
+        }
+        String pathAfterUpload = imageUrl.substring(uploadIndex + "/upload/".length());
+        // Bỏ qua version nếu có (ví dụ: v1712345678/)
+        if (pathAfterUpload.matches("^v\\d+/.*")) {
+            pathAfterUpload = pathAfterUpload.substring(pathAfterUpload.indexOf('/') + 1);
+        }
+        int dotIndex = pathAfterUpload.lastIndexOf('.');
+        return dotIndex != -1 ? pathAfterUpload.substring(0, dotIndex) : pathAfterUpload;
+    }
+
+    // Xóa file ảnh trên máy chủ hoặc Cloudinary
     private void deleteImageFile(String imagePath) {
+        if (imagePath == null || imagePath.isBlank()) {
+            return;
+        }
+
+        // 1. Xóa trên Cloudinary nếu là URL của Cloudinary
+        if (imagePath.contains("res.cloudinary.com") && isCloudinaryConfigured()) {
+            try {
+                String publicId = extractCloudinaryPublicId(imagePath);
+                if (publicId != null && !publicId.isBlank()) {
+                    getCloudinaryClient().uploader().destroy(publicId, ObjectUtils.emptyMap());
+                }
+            } catch (IOException e) {
+                throw new RuntimeException("Không thể xóa file ảnh trên Cloudinary", e);
+            }
+            return;
+        }
+
+        // 2. Xóa file local nếu có đường dẫn /uploads/
         try {
-            // Chỉ xử lý file có đường dẫn do API upload tạo ra
-            if (imagePath == null || !imagePath.startsWith("/uploads/")) {
+            if (!imagePath.startsWith("/uploads/")) {
                 return;
             }
-            // Lấy tên file và thư mục sản phẩm từ đường dẫn
             String relativePath = imagePath.substring("/uploads/".length());
-            // Lấy thư mục gốc lưu ảnh
-            Path uploadPath = Paths.get(uploadDir)
-                    .toAbsolutePath()
-                    .normalize();
-            // Tạo đường dẫn file cần xóa
+            Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
             Path filePath = uploadPath.resolve(relativePath).normalize();
-            // Đảm bảo file nằm trong thư mục upload
             if (filePath.startsWith(uploadPath)) {
                 Files.deleteIfExists(filePath);
             }
@@ -265,15 +338,12 @@ public class ProductImageService {
         }
     }
 
-    // Xóa ảnh trong database và file ảnh trên máy chủ
+    // Xóa ảnh trong database và file ảnh trên máy chủ / Cloudinary
     @Transactional
     public void deleteImage(Integer id) {
-        // Tìm ảnh cần xóa
         ProductImage image = imageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy ảnh"));
-        // Xóa file ảnh trên máy chủ
         deleteImageFile(image.getImagePath());
-        // Xóa thông tin ảnh trong database
         imageRepository.delete(image);
     }
 

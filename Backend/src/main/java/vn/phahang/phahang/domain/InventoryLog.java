@@ -31,4 +31,8 @@ public class InventoryLog {
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 41bf2f7 (Update Backend)

@@ -65,6 +65,7 @@ public class CouponService {
             throw new IllegalArgumentException("Tổng tiền giỏ hàng phải lớn hơn 0!");
         }
 
+<<<<<<< HEAD
         String normalizedCode = code.toUpperCase().trim();
         Coupon coupon = couponRepository.findByCodeIgnoreCase(normalizedCode)
                 .orElseThrow(() -> new IllegalArgumentException("Mã giảm giá không tồn tại"));
@@ -72,6 +73,33 @@ public class CouponService {
         if (!Boolean.TRUE.equals(coupon.getStatus())) {
             throw new IllegalArgumentException("Mã giảm giá đang bị tắt");
         }
+=======
+        currentCoupon.setDiscountValue(couponDTO.getDiscountValue());
+        currentCoupon.setMinOrderAmount(couponDTO.getMinOrderAmount());
+        currentCoupon.setUsageLimit(couponDTO.getUsageLimit());
+        currentCoupon.setEndDate(couponDTO.getEndDate());
+        currentCoupon.setStatus(couponDTO.getStatus());
+        
+        Coupon updated = this.couponRepository.save(currentCoupon);
+        return this.mapToDTO(updated);
+    }
+
+    // API xóa code
+    @Transactional
+    public void deleteCoupon(String code) {
+        Coupon currentCoupon = this.couponRepository.findByCode(code.trim().toUpperCase())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy mã giảm giá: " + code));
+
+        this.couponRepository.delete(currentCoupon);
+    }
+
+    // API Áp dụng mã giảm giá
+    @Transactional
+    public CouponDTO applyCouponToCart(String code, BigDecimal sumAmount) {
+        Coupon currentCoupon = this.couponRepository.findByCode(code.trim().toUpperCase())
+                .filter(c -> Boolean.TRUE.equals(c.getStatus()))
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy mã giảm giá: " + code));
+>>>>>>> 41bf2f7 (Update Backend)
 
         LocalDateTime now = LocalDateTime.now();
         if (coupon.getStartDate() != null && now.isBefore(coupon.getStartDate())) {
