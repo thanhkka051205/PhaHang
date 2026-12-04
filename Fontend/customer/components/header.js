@@ -278,12 +278,12 @@ export function mountHeader(root = (typeof document !== 'undefined' ? document.g
                       <span>Tra cứu bảo hành</span>
                     </a>
 
-                    ${isStaffOrAdmin ? `
+                   <!-- ${isStaffOrAdmin ? `
                       <a href="${portalHome}" class="flex items-center gap-2 px-4 py-2 hover:bg-red-50 text-[#DC2626] border-t border-slate-100 font-bold">
                         <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                         <span>Cổng quản trị</span>
                       </a>
-                    ` : ''}
+                    ` : ''} -->
 
                     <div class="border-t border-slate-100 my-1"></div>
 
