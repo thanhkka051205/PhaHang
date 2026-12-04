@@ -61,32 +61,38 @@ export const authStore = {
     clientAuthStore.set({ user });
     return user;
   },
-  async registerClient(userData) {
-    if (shouldUseAuthApi()) {
-      try {
-        const beUser = await apiClient.register({
-          fullName: userData.fullName,
-          email: userData.email,
-          password: userData.password
-        });
-        const user = {
-          ...beUser,
-          phone: userData.phone || beUser?.phone || '',
-          agreedPrivacyPolicy: !!userData.agreedPrivacyPolicy
-        };
-        clientAuthStore.set({ user });
-        return user;
-      } catch (err) {
-        if (!shouldFallbackToMock(err)) {
-          throw err;
-        }
+  
+async registerClient(userData) {
+  if (shouldUseAuthApi()) {
+    try {
+      const beUser = await apiClient.register({
+        fullName: userData.fullName,
+        email: userData.email,
+        password: userData.password
+      });
+
+      const user = {
+        ...beUser,
+        phone: userData.phone || beUser?.phone || '',
+        agreedPrivacyPolicy: !!userData.agreedPrivacyPolicy
+      };
+
+      // Chỉ đăng ký tài khoản, KHÔNG tự động đăng nhập
+      return user;
+
+    } catch (err) {
+      if (!shouldFallbackToMock(err)) {
+        throw err;
       }
     }
+  }
 
-    const user = await mockService.registerUser(userData);
-    clientAuthStore.set({ user });
-    return user;
-  },
+  const user = await mockService.registerUser(userData);
+
+  // Chỉ tạo tài khoản, KHÔNG tạo phiên đăng nhập
+  return user;
+},
+
   logoutClient() {
     apiClient.logout('client');
     clientAuthStore.set({ user: null });
